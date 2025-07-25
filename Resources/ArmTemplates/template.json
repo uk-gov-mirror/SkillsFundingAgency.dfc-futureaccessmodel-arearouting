@@ -1,53 +1,55 @@
 {
-    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
-    "contentVersion": "1.0.0.0",
-    "parameters": {
-        "appSharedResourceGroup": {
-            "type": "string"
-        },
-        "appSharedStorageAccountName": {
-            "type": "string"
-        },
-        "cosmosDbAccountName": {
-            "type": "string"
-        },
-        "environment": {
-            "type": "string"
-        },
-        "functionAppName": {
-            "type": "string"
-        }
+  "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "appSharedResourceGroup": {
+      "type": "string"
     },
-    "variables": {
-        "sharedAppInsightsResourceGroup": "[format('dfc-{0}-shared-monitor-rg', toLower(parameters('environment')))]",
-        "sharedAppInsightsName": "[format('dfc-{0}-shared-ai', toLower(parameters('environment')))]"
+    "appSharedStorageAccountName": {
+      "type": "string"
     },
-    "resources": [
-        {
-        "type": "Microsoft.Web/sites/config",
-        "apiVersion": "2023-12-01",
-        "name": "[format('{0}/{1}', parameters('functionAppName'), 'appsettings')]",
-        "properties": {
-                "FUNCTIONS_EXTENSION_VERSION": "~4",
-                "MSDEPLOY_RENAME_LOCKED_FILES": "1",
-                "APPINSIGHTS_INSTRUMENTATIONKEY": "[reference(resourceId(variables('sharedAppInsightsResourceGroup'), 'Microsoft.Insights/components', variables('sharedAppInsightsName')), '2014-04-01').InstrumentationKey]",
-                "AzureWebJobsStorage": "[concat('DefaultEndpointsProtocol=https;AccountName=',parameters('appSharedStorageAccountName'),';AccountKey=',listKeys(resourceId(parameters('appSharedResourceGroup'), 'Microsoft.Storage/storageAccounts', parameters('appSharedStorageAccountName')), providers('Microsoft.Storage', 'storageAccounts').apiVersions[0]).keys[0].value, ';EndpointSuffix=core.windows.net')]",
-                "WEBSITE_RUN_FROM_PACKAGE": "1",
-                "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-                "DocumentStoreID": "dfc-prime-contractor-areas-db",
-                "RoutingDetailCollectionID": "Areas",
-                "LocalAuthorityCollectionID": "LocalAuthorities",
-                "DocumentStoreEndpointAddress": "[concat('https://',parameters('cosmosDbAccountName'),'.documents.azure.com:443/')]",
-                "DocumentStoreAccountKey": "[listKeys(resourceId(parameters('appSharedResourceGroup'), 'Microsoft.DocumentDB/databaseAccounts', parameters('cosmosDbAccountName')), providers('Microsoft.DocumentDB', 'databaseAccounts').apiVersions[0]).primaryMasterKey]"
-            }
-        },
-        {
-        "type": "Microsoft.Web/sites/config",
-        "apiVersion": "2023-12-01",
-        "name": "[format('{0}/{1}', parameters('functionAppName'), 'connectionstrings')]",
-        "properties": {}
-        }
-    ],
-    "outputs": {
+    "cosmosDbAccountName": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "string"
+    },
+    "functionAppName": {
+      "type": "string"
+    },
+    "keyVaultName": {
+      "type": "string"
     }
+  },
+  "variables": {
+    "sharedAppInsightsResourceGroup": "[format('dfc-{0}-shared-monitor-rg', toLower(parameters('environment')))]",
+    "sharedAppInsightsName": "[format('dfc-{0}-shared-ai', toLower(parameters('environment')))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/sites/config",
+      "apiVersion": "2023-12-01",
+      "name": "[format('{0}/{1}', parameters('functionAppName'), 'appsettings')]",
+      "properties": {
+        "FUNCTIONS_EXTENSION_VERSION": "~4",
+        "MSDEPLOY_RENAME_LOCKED_FILES": "1",
+        "APPINSIGHTS_INSTRUMENTATIONKEY": "[reference(resourceId(variables('sharedAppInsightsResourceGroup'), 'Microsoft.Insights/components', variables('sharedAppInsightsName')), '2014-04-01').InstrumentationKey]",
+        "AzureWebJobsStorage": "[format('@Microsoft.KeyVault(VaultName={0};SecretName=FAMStorageConnectionString)', parameters('keyVaultName'))]",
+        "WEBSITE_RUN_FROM_PACKAGE": "1",
+        "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+        "DocumentStoreID": "dfc-prime-contractor-areas-db",
+        "RoutingDetailCollectionID": "Areas",
+        "LocalAuthorityCollectionID": "LocalAuthorities",
+        "DocumentStoreEndpointAddress": "[concat('https://',parameters('cosmosDbAccountName'),'.documents.azure.com:443/')]",
+        "DocumentStoreAccountKey": "[format('@Microsoft.KeyVault(VaultName={0};SecretName=FAMCosmosConnectionString)', parameters('keyVaultName'))]"
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites/config",
+      "apiVersion": "2023-12-01",
+      "name": "[format('{0}/{1}', parameters('functionAppName'), 'connectionstrings')]",
+      "properties": {}
+    }
+  ],
+  "outputs": {}
 }
